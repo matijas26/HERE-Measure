@@ -73,3 +73,11 @@ main { position: relative; flex: 1; min-height: 0; }
   .toolbar, .statusbar { padding: 8px 12px; gap: 6px 12px; }
   #status { margin-left: 0; }
 }
+
+.image-panel { position: absolute; z-index: 6; top: 12px; left: 12px; width: min(320px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 12px; background: white; border: 1px solid #8e9eac; border-radius: 4px; box-shadow: 0 2px 8px #0003; }
+.image-panel label { display: block; margin: 8px 0; }
+.image-panel input:not([type="checkbox"]) { width: 100%; }
+.image-panel input[type="number"] { font: inherit; padding: 5px; }
+.image-panel fieldset { border: 0; padding: 0; margin: 8px 0; min-width: 0; }
+.image-panel .tools { margin: 6px 0; align-items: center; }
+.image-panel p { font-size: 12px; line-height: 1.4; }

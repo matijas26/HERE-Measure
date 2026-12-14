@@ -63,6 +63,7 @@
       };
       status.textContent = state.message || hints[state.mode];
     });
+    createImageOverlay(map, drawing);
     modeButtons.forEach((button) => {
       button.addEventListener("click", () => drawing.setMode(button.dataset.mode));
     });
