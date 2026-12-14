@@ -61,9 +61,9 @@ function createImageOverlay(mapView, drawing) {
     const bounds = new H.geo.Rect(nw.lat, nw.lng, se.lat, se.lng);
     if (overlay) {
       overlay.setGeometry(bounds);
-      if (rebuild) overlay.setBitmap(canvas.toDataURL("image/png"));
+      if (rebuild) overlay.setBitmap(canvas);
     } else {
-      overlay = new H.map.Overlay(bounds, canvas.toDataURL("image/png"));
+      overlay = new H.map.Overlay(bounds, canvas);
       map.addObject(overlay);
     }
     overlay.setOpacity(state.opacity);
@@ -74,15 +74,20 @@ function createImageOverlay(mapView, drawing) {
   async function load(data, name, saved) {
     const token = ++generation;
     const candidate = new Image();
-    candidate.src = data;
-    await candidate.decode();
+    await new Promise((resolve, reject) => {
+      candidate.onload = resolve;
+      candidate.onerror = () => reject(new Error("IMAGE_DECODE"));
+      candidate.src = data;
+    });
     if (token !== generation) return;
     image = candidate; source = data;
     const center = map.getCenter();
-    const left = map.screenToGeo(0, map.getViewPort().height / 2);
-    const right = map.screenToGeo(map.getViewPort().width, map.getViewPort().height / 2);
+    const viewportWidth = document.getElementById("map").clientWidth || 1000;
+    // Mercator world width is 256 CSS pixels at zoom 0; no screenToGeo
+    // calls at viewport edges (which may lie outside the ground plane).
+    const initialWidth = viewportWidth * 0.7 / (256 * 2 ** map.getZoom());
     state = saved || { lat: center.lat, lng: center.lng,
-      width: Math.abs(OverlayCoordinates.project(right).x - OverlayCoordinates.project(left).x) * 0.7,
+      width: initialWidth,
       angle: 0, opacity: 0.5, order: "back", visible: true };
     controls.disabled = false;
     render();
@@ -94,16 +99,23 @@ function createImageOverlay(mapView, drawing) {
   document.getElementById("image-file").onchange = async (event) => {
     const file = event.target.files[0];
     if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 30 * 1024 * 1024) {
+    if ((!/^image\/(jpeg|png|webp)$/i.test(file.type) && !/\.(jpe?g|png|webp)$/i.test(file.name)) || file.size > 30 * 1024 * 1024) {
       message.textContent = "Izaberi JPG, PNG ili WebP do 30 MB."; return;
     }
+    let stage = "čitanje fajla";
+    message.textContent = "Učitavanje slike…";
     try {
       const data = await new Promise((resolve, reject) => {
         const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file);
       });
       stopPlacing();
+      stage = "prikaz na mapi";
       await load(data, file.name);
-    } catch { message.textContent = "Slika nije učitana. Probaj drugi JPG ili PNG fajl."; }
+    } catch (error) {
+      message.textContent = error.message === "IMAGE_DECODE"
+        ? "Pregledač ne može da otvori ovaj fajl. Sačuvaj ga kao JPG ili PNG pa pokušaj ponovo."
+        : `Učitavanje nije uspelo: ${stage} (${error.name || "Error"}).`;
+    }
     event.target.value = "";
   };
   place.onclick = () => {
