@@ -79,8 +79,8 @@ function createImageOverlay(mapView, drawing) {
     if (token !== generation) return;
     image = candidate; source = data;
     const center = map.getCenter();
-    const left = map.screenToGeo(0, map.getViewPort().getHeight() / 2);
-    const right = map.screenToGeo(map.getViewPort().getWidth(), map.getViewPort().getHeight() / 2);
+    const left = map.screenToGeo(0, map.getViewPort().height / 2);
+    const right = map.screenToGeo(map.getViewPort().width, map.getViewPort().height / 2);
     state = saved || { lat: center.lat, lng: center.lng,
       width: Math.abs(OverlayCoordinates.project(right).x - OverlayCoordinates.project(left).x) * 0.7,
       angle: 0, opacity: 0.5, order: "back", visible: true };
