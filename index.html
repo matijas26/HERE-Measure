@@ -7,16 +7,17 @@
   <title>HERE Measure</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="https://js.api.here.com/v3/3.2/mapsjs-ui.css">
-  <link rel="stylesheet" href="./css/app.css">
+  <link rel="stylesheet" href="./css/app.css?v=mouse-1">
   <script defer src="./config.js"></script>
   <script defer src="https://js.api.here.com/v3/3.2/mapsjs-core.js"></script>
   <script defer src="https://js.api.here.com/v3/3.2/mapsjs-service.js"></script>
   <script defer src="https://js.api.here.com/v3/3.2/mapsjs-mapevents.js"></script>
   <script defer src="https://js.api.here.com/v3/3.2/mapsjs-ui.js"></script>
-  <script defer src="./js/map.js"></script>
+  <script defer src="./js/map.js?v=mouse-1"></script>
   <script defer src="./js/measurements.js"></script>
   <script defer src="./js/drawing.js"></script>
-  <script defer src="./js/image-overlay.js?v=20261214-3"></script>
+  <script defer src="./js/image-transform.js?v=mouse-1"></script>
+  <script defer src="./js/image-overlay.js?v=mouse-1"></script>
   <script defer src="./js/app.js"></script>
 </head>
 <body>
@@ -49,6 +50,9 @@
       <fieldset id="image-controls" disabled>
         <label><input id="image-visible" type="checkbox" checked> Prikaži sliku</label>
         <button id="image-place" type="button" aria-pressed="false">Postavi centar klikom na mapu</button>
+        <button id="image-edit" type="button" aria-pressed="false">Podesi mišem</button>
+        <p>Prevuci sredinu za pomeranje, uglove za proporcionalno skaliranje, stranice za razvlačenje. Kružna ručka iznad slike rotira. Esc zaključava.</p>
+        <label>Visina na terenu (m) <input id="image-height" type="number" min="1" max="100000" step="0.1"></label>
         <label>Širina na terenu (m) <input id="image-width" type="number" min="1" max="100000" step="0.1"></label>
         <div class="tools"><button type="button" data-image-scale="0.99">−1%</button><button type="button" data-image-scale="1.01">+1%</button></div>
         <label>Rotacija (°) <input id="image-angle" type="number" min="-180" max="180" step="0.1" value="0"></label>

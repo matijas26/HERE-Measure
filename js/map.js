@@ -28,7 +28,7 @@ async function createHereMap(container, apiKey, onClick) {
     pixelRatio: window.devicePixelRatio || 1
   });
   const mapEvents = new H.mapevents.MapEvents(map);
-  new H.mapevents.Behavior(mapEvents);
+  const behavior = new H.mapevents.Behavior(mapEvents);
   const ui = new H.ui.UI(map);
   ui.setUnitSystem(H.ui.UnitSystem.METRIC);
   ui.addControl("zoom", new H.ui.ZoomControl());
@@ -54,6 +54,7 @@ async function createHereMap(container, apiKey, onClick) {
   let hybrid = false;
   return {
     map,
+    setNavigationEnabled(enabled) { if (enabled) behavior.enable(); else behavior.disable(); },
     setDistanceEnabled(enabled) {
       distanceButton.setState(enabled ? H.ui.base.Button.State.DOWN : H.ui.base.Button.State.UP);
     },

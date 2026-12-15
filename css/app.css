@@ -81,3 +81,9 @@ main { position: relative; flex: 1; min-height: 0; }
 .image-panel fieldset { border: 0; padding: 0; margin: 8px 0; min-width: 0; }
 .image-panel .tools { margin: 6px 0; align-items: center; }
 .image-panel p { font-size: 12px; line-height: 1.4; }
+
+.image-handles { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; overflow: hidden; }
+.image-outline { fill: transparent; stroke: #24c8ff; stroke-width: 2; pointer-events: all; cursor: move; touch-action: none; }
+.image-resize-handle { fill: white; stroke: #075e8b; stroke-width: 2; pointer-events: all; cursor: crosshair; touch-action: none; }
+.image-rotate-stem { stroke: #24c8ff; stroke-width: 2; }
+.image-rotate-handle { fill: #ffe66d; stroke: #075e8b; stroke-width: 2; pointer-events: all; cursor: grab; touch-action: none; }

@@ -17,6 +17,7 @@ function createImageOverlay(mapView, drawing) {
   const controls = document.getElementById("image-controls");
   const message = document.getElementById("image-message");
   const widthInput = document.getElementById("image-width");
+  const heightInput = document.getElementById("image-height");
   const angleInput = document.getElementById("image-angle");
   const opacityInput = document.getElementById("image-opacity");
   const order = document.getElementById("image-order");
@@ -26,12 +27,19 @@ function createImageOverlay(mapView, drawing) {
   const canvas = document.createElement("canvas");
   const storageKey = "here-measure-image-v1";
 
+  const handles = createImageHandles(mapView, () => state, next => {
+    const rebuild = !state || next.angle !== state.angle || next.width / next.height !== state.width / state.height;
+    state = next; render(rebuild);
+  }, () => { stopPlacing(); drawing.setMode("pan"); });
+  document.getElementById("image-edit").onclick = () => handles.setEditing(document.getElementById("image-edit").getAttribute("aria-pressed") !== "true");
+
   function stopPlacing() {
     placing = false;
     place.setAttribute("aria-pressed", "false");
   }
   function sync() {
     widthInput.value = (state.width * 40075016.686 * Math.cos(state.lat * Math.PI / 180)).toFixed(2);
+    heightInput.value = (state.height * 40075016.686 * Math.cos(state.lat * Math.PI / 180)).toFixed(2);
     angleInput.value = state.angle;
     opacityInput.value = state.opacity * 100;
     document.getElementById("image-opacity-value").value = `${Math.round(state.opacity * 100)}%`;
@@ -42,17 +50,17 @@ function createImageOverlay(mapView, drawing) {
     if (!image) return;
     const angle = state.angle * Math.PI / 180;
     const w = image.naturalWidth, h = image.naturalHeight;
-    const bw = Math.abs(w * Math.cos(angle)) + Math.abs(h * Math.sin(angle));
-    const bh = Math.abs(w * Math.sin(angle)) + Math.abs(h * Math.cos(angle));
+    const displayHeight = w * state.height / state.width;
+    const bw = Math.abs(w * Math.cos(angle)) + Math.abs(displayHeight * Math.sin(angle));
+    const bh = Math.abs(w * Math.sin(angle)) + Math.abs(displayHeight * Math.cos(angle));
     if (rebuild) {
-      // Bound memory/GPU use while retaining the uploaded image's aspect ratio.
       const scale = Math.min(1, 4096 / Math.max(bw, bh));
       canvas.width = Math.max(1, Math.ceil(bw * scale));
       canvas.height = Math.max(1, Math.ceil(bh * scale));
       const ctx = canvas.getContext("2d");
       ctx.translate(canvas.width / 2, canvas.height / 2);
       ctx.rotate(angle);
-      ctx.drawImage(image, -w * scale / 2, -h * scale / 2, w * scale, h * scale);
+      ctx.drawImage(image, -w * scale / 2, -displayHeight * scale / 2, w * scale, displayHeight * scale);
     }
     const center = OverlayCoordinates.project(state);
     const dx = state.width * bw / w / 2, dy = state.width * bh / w / 2;
@@ -70,6 +78,7 @@ function createImageOverlay(mapView, drawing) {
     overlay.setVisibility(state.visible);
     overlay.setZIndex(state.order === "front" ? 5 : 0);
     sync();
+    handles.draw();
   }
   async function load(data, name, saved) {
     const token = ++generation;
@@ -89,13 +98,14 @@ function createImageOverlay(mapView, drawing) {
     state = saved || { lat: center.lat, lng: center.lng,
       width: initialWidth,
       angle: 0, opacity: 0.5, order: "back", visible: true };
+    state.height = state.height || state.width * image.naturalHeight / image.naturalWidth;
     controls.disabled = false;
     render();
     message.textContent = `${name} · Poravnaj prema raskrsnicama i tačkama na tlu. Ručno poravnanje nije geodetsko merenje.`;
   }
   document.getElementById("image-toggle").disabled = false;
   document.getElementById("image-toggle").onclick = () => { panel.hidden = !panel.hidden; };
-  document.getElementById("image-close").onclick = () => { panel.hidden = true; stopPlacing(); };
+  document.getElementById("image-close").onclick = () => { panel.hidden = true; stopPlacing(); handles.setEditing(false); };
   document.getElementById("image-file").onchange = async (event) => {
     const file = event.target.files[0];
     if (!file) return;
@@ -120,11 +130,11 @@ function createImageOverlay(mapView, drawing) {
   };
   place.onclick = () => {
     placing = !placing;
-    if (placing) drawing.setMode("pan");
+    if (placing) { handles.setEditing(false); drawing.setMode("pan"); }
     place.setAttribute("aria-pressed", String(placing));
     message.textContent = placing ? "Klikni na mapu da postaviš centar slike. Esc otkazuje." : "Položaj zaključan; mapa se slobodno pomera.";
   };
-  document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", stopPlacing));
+  document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => { stopPlacing(); handles.setEditing(false); }));
   document.addEventListener("keydown", event => { if (event.key === "Escape") stopPlacing(); });
   map.addEventListener("tap", event => {
     if (!placing || !image) return;
@@ -135,7 +145,13 @@ function createImageOverlay(mapView, drawing) {
   widthInput.onchange = () => {
     const metres = Number(widthInput.value);
     if (Number.isFinite(metres) && metres >= 1 && metres <= 100000) {
-      state.width = metres / (40075016.686 * Math.cos(state.lat * Math.PI / 180)); render(false);
+      state.width = metres / (40075016.686 * Math.cos(state.lat * Math.PI / 180)); render();
+    } else sync();
+  };
+  heightInput.onchange = () => {
+    const metres = Number(heightInput.value);
+    if (Number.isFinite(metres) && metres >= 1 && metres <= 100000) {
+      state.height = metres / (40075016.686 * Math.cos(state.lat * Math.PI / 180)); render();
     } else sync();
   };
   angleInput.oninput = () => {
@@ -146,7 +162,7 @@ function createImageOverlay(mapView, drawing) {
   order.onchange = () => { state.order = order.value; render(false); };
   visible.onchange = () => { state.visible = visible.checked; render(false); };
   document.querySelectorAll("[data-image-scale]").forEach(button => {
-    button.onclick = () => { state.width *= Number(button.dataset.imageScale); render(false); };
+    button.onclick = () => { state.width *= Number(button.dataset.imageScale); state.height *= Number(button.dataset.imageScale); render(false); };
   });
   document.querySelectorAll("[data-image-move]").forEach(button => {
     button.onclick = () => {
@@ -160,7 +176,7 @@ function createImageOverlay(mapView, drawing) {
   });
   document.getElementById("image-fit").onclick = () => map.getViewModel().setLookAtData({ bounds: overlay.getGeometry() });
   document.getElementById("image-remove").onclick = () => {
-    generation++; stopPlacing();
+    generation++; stopPlacing(); handles.setEditing(false);
     if (overlay) map.removeObject(overlay);
     overlay = image = source = state = null; controls.disabled = true;
     message.textContent = "Slika uklonjena. Sačuvana kopija ostaje dostupna preko Učitaj sačuvano.";

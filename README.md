@@ -32,7 +32,22 @@ front of measurement objects, always above the satellite basemap.
 to a server. Removing the visible image does not erase the saved copy; saving
 another image replaces that copy. Browser data clearing removes saved images.
 
-This is manual similarity alignment (translation, uniform scale and rotation),
+This is manual alignment (translation, independent width/height scaling and rotation),
 not orthorectification or survey-grade georeferencing. Perspective differences
 may prevent every landmark from matching. Rendered image textures are limited
 to 4096 pixels per side to bound GPU memory usage.
+
+### Mouse alignment
+
+Choose **Podesi mišem**. Drag inside the cyan frame to move the image. Drag
+a corner to scale proportionally around the opposite corner; drag the middle
+of an edge to stretch that side while keeping the opposite edge fixed. The yellow
+handle above the frame rotates around the center without changing dimensions.
+All operations follow the image axes even after rotation. Width and height fields
+provide independent numeric adjustment.
+
+Choose **Zaključaj sliku** or press Escape to return to normal map navigation.
+Choosing a measurement mode also exits image editing. Escape, pointer cancellation
+or loss of window focus cancels the current drag. Saving includes width, height
+and rotation; older saved images retain their original aspect ratio on restore.
+Mouse alignment does not perform perspective correction or independent corner warping.
